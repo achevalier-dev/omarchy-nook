@@ -46,8 +46,6 @@ unmounted, **Open** and **Unmount** only while it is mounted, and every row
 hides itself when the `nook` CLI is not installed. A **nook Unreachable** row
 takes their place when the Pi is not answering, and it opens `nook doctor`.
 
-![the panel](preview.png)
-
 ## Install
 
 ```bash
