@@ -14,15 +14,23 @@
   },
   "barWidget": {
     "displayName": "nook",
-    "description": "Shows whether your nook is reachable and whether its drive is attached to this machine. The panel carries temperature, disk use, containers, and the mount and attach actions that make sense right now.",
+    "description": "Shows whether a nook is reachable and whether its drive is attached to this machine. The panel carries temperature, disk use, containers, and the mount and attach actions that make sense right now. Add one instance per box.",
     "category": "System",
-    "allowMultiple": false,
+    "allowMultiple": true,
     "defaultSection": "right",
     "defaults": {
+      "nook": "",
       "pollSeconds": 60,
       "warnTemp": 70
     },
     "schema": [
+      {
+        "key": "nook",
+        "type": "string",
+        "label": "Which nook",
+        "description": "The name this widget watches, as shown by `nook list`. Leave empty to follow whatever `nook use` last selected.",
+        "defaultValue": ""
+      },
       {
         "key": "pollSeconds",
         "type": "number",

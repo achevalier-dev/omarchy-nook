@@ -8,6 +8,10 @@ import qs.Ui
 // Bar button plus popup for a nook: is it reachable, how is it doing, and what
 // is attached here right now. Every number comes from one `nook status --json`
 // over a reused SSH connection, so the poll is a single round trip.
+//
+// With more than one box adopted, set `nook` to the one this widget watches and
+// add a second instance for the other. Left empty it follows whatever
+// `nook use` last selected.
 Panel {
   id: root
   moduleName: "io.github.achevalier-dev.nook"
@@ -29,11 +33,18 @@ Panel {
   // Local facts, asked separately: whether *this* machine holds the folder and
   // the drive. The nook can only count connections, not name them.
   property bool folderMounted: false
+  property string folderPath: ""
   property string driveDevice: ""
   property string driveMount: ""
 
   property int cursorIndex: 0
   property bool cursorActive: false
+
+  // Which nook this instance watches. Empty means "whatever is selected".
+  readonly property string which: String(setting("nook", "")).trim()
+  // A name out of settings is user input reaching a shell, so it is quoted
+  // rather than trusted, like every other value this panel passes along.
+  readonly property string env: which ? "NOOK=" + shellQuote(which) + " " : ""
 
   readonly property int pollSeconds: Math.max(15, setting("pollSeconds", 60))
   readonly property int warnTemp: setting("warnTemp", 70)
@@ -53,6 +64,10 @@ Panel {
     return uptime ? "Up " + uptime : "Reachable"
   }
 
+  function shellQuote(value) {
+    return "'" + String(value).replace(/'/g, "'\\''") + "'"
+  }
+
   function human(bytes) {
     if (!bytes) return "0"
     var units = ["B", "K", "M", "G", "T"]
@@ -70,7 +85,9 @@ Panel {
       list.push({key: "doctor", label: "Troubleshoot…"})
       return list
     }
-    list.push(folderMounted ? {key: "open", label: "Open ~/nook"} : {key: "mount", label: "Mount shared folder"})
+    list.push(folderMounted
+      ? {key: "open", label: "Open " + (folderPath || "the shared folder")}
+      : {key: "mount", label: "Mount shared folder"})
     if (folderMounted) list.push({key: "umount", label: "Unmount shared folder"})
     if (driveHere) list.push({key: "eject", label: "Eject drive"})
     else if (attachedElsewhere > 0) list.push({key: "held", label: "Drive is attached elsewhere", disabled: true})
@@ -84,14 +101,15 @@ Panel {
     if (key === "held") return
     close()
     if (!bar) return
-    if (key === "mount") bar.run("nook mount")
-    else if (key === "umount") bar.run("nook umount")
-    else if (key === "open") bar.run("xdg-open \"$HOME/nook\"")
-    else if (key === "attach") bar.run("omarchy-launch-floating-terminal-with-presentation nook attach")
-    else if (key === "eject") bar.run("omarchy-launch-floating-terminal-with-presentation nook eject")
+    var term = "omarchy-launch-floating-terminal-with-presentation "
+    if (key === "mount") bar.run(root.env + "nook mount")
+    else if (key === "umount") bar.run(root.env + "nook umount")
+    else if (key === "open") bar.run("xdg-open " + shellQuote(root.folderPath))
+    else if (key === "attach") bar.run(term + root.env + "nook attach")
+    else if (key === "eject") bar.run(term + root.env + "nook eject")
     else if (key === "containers") bar.run("omarchy-menu summon nook.containers")
-    else if (key === "shell") bar.run("omarchy-launch-floating-terminal nook ssh")
-    else if (key === "doctor") bar.run("omarchy-launch-floating-terminal-with-presentation nook doctor")
+    else if (key === "shell") bar.run("omarchy-launch-floating-terminal " + root.env + "nook ssh")
+    else if (key === "doctor") bar.run(term + root.env + "nook doctor")
   }
 
   visible: true
@@ -125,7 +143,7 @@ Panel {
     property string collected: ""
     // BatchMode and a short timeout matter more than the data does: a bar widget
     // that blocks on a password prompt or a dead route freezes the bar.
-    command: ["bash", "-c", "timeout 8 nook status --json 2>/dev/null"]
+    command: ["bash", "-c", root.env + "timeout 8 nook status --json 2>/dev/null"]
     running: true
     stdout: SplitParser {
       onRead: function (data) { statusProc.collected += String(data) }
@@ -160,8 +178,13 @@ Panel {
   Process {
     id: localProc
     property string collected: ""
-    command: ["bash", "-c",
-      "mountpoint -q \"$HOME/nook\" && echo folder; "
+    // Local only, no SSH: which nook is selected, whether its folder is mounted
+    // here, and whether its drive is attached here. Polled alongside the status
+    // call, so it must not add a round trip of its own.
+    command: ["bash", "-c", root.env
+      + "name=${NOOK:-$(cat \"$HOME/.nook/default\" 2>/dev/null)}; "
+      + "printf 'folder %s %s\\n' \"$HOME/nook/$name\" "
+      + "\"$(mountpoint -q \"$HOME/nook/$name\" && echo yes || echo no)\"; "
       + "dev=$(nook disk --local 2>/dev/null | awk '/^disk / && $2 != \"not\" { print $2 }'); "
       + "[[ -n $dev ]] && echo \"drive $dev $(findmnt -nro TARGET --source \"$dev\" 2>/dev/null)\"; true"]
     running: true
@@ -175,8 +198,10 @@ Panel {
       root.driveMount = ""
       for (var i = 0; i < lines.length; i++) {
         var parts = lines[i].trim().split(/\s+/)
-        if (parts[0] === "folder") root.folderMounted = true
-        else if (parts[0] === "drive") {
+        if (parts[0] === "folder") {
+          root.folderPath = parts[1] || ""
+          root.folderMounted = parts[2] === "yes"
+        } else if (parts[0] === "drive") {
           root.driveDevice = parts[1] || ""
           root.driveMount = parts[2] || ""
         }
@@ -209,7 +234,7 @@ Panel {
     text: root.glyph
     dimmed: !root.reachable
     tooltipText: root.reachable
-      ? root.host + " · " + root.stateText + (root.temp > 0 ? " · " + Math.round(root.temp) + "°C" : "")
+      ? (root.which || root.host) + " · " + root.stateText + (root.temp > 0 ? " · " + Math.round(root.temp) + "°C" : "")
       : "nook is not answering"
 
     onPressed: function (b) {
@@ -275,7 +300,7 @@ Panel {
 
           PanelHero {
             width: parent.width
-            title: root.host
+            title: root.which || root.host
             meta: root.stateText
             detail: root.reachable && root.temp > 0 ? Math.round(root.temp) + "°C" : ""
             foreground: root.foreground
@@ -296,8 +321,8 @@ Panel {
             width: parent.width
             visible: !root.reachable
             text: root.everAnswered
-              ? "The nook stopped answering. It is either asleep, off the tailnet, or the SSH connection went stale — Troubleshoot says which."
-              : "No nook adopted on this machine yet. Run `nook adopt` in a terminal once, and this panel fills in."
+              ? "This nook stopped answering. It is either asleep, off the tailnet, or the SSH connection went stale — Troubleshoot says which."
+              : "No nook adopted on this machine yet. Run `nook adopt <host>` in a terminal once, and this panel fills in. With more than one box, set this widget's `nook` setting to the one it should watch."
             color: root.dim
             font.family: root.fontFamily
             font.pixelSize: Style.font.caption

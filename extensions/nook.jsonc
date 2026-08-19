@@ -1,9 +1,13 @@
   // ── nook ───────────────────────────────────────────────────────────────────
   // Every row runs ~/.local/bin/nook. Anything that needs sudo, a confirmation,
   // or a progress bar opens a floating terminal; the rest notifies.
+  //
+  // The rows act on whichever nook `nook use` has selected — a menu is static
+  // JSON and cannot enumerate boxes. The Nooks row shows what exists.
   "nook": {"icon":"󰋊","label":"nook","aliases":["pi","drive","server"],"description":"Your Pi: shared folder, network drive, containers","when":"omarchy-cmd-present nook","checked":"nook status >/dev/null 2>&1"},
   "nook.unreachable": {"icon":"󰅛","label":"nook Unreachable","description":"Not answering on the tailnet","when":"! nook status >/dev/null 2>&1","action":"omarchy-launch-floating-terminal-with-presentation nook doctor"},
-  "nook.status": {"icon":"󰋼","label":"Status","description":"Temperature, disk, containers, and who holds the drive","action":"omarchy-launch-floating-terminal-with-presentation nook status"},
+  "nook.list": {"icon":"󰋊","label":"Nooks","aliases":["boxes","which"],"description":"Every box adopted here, and which one commands talk to","action":"omarchy-launch-floating-terminal-with-presentation nook list"},
+  "nook.status": {"icon":"󰋼","label":"Status","description":"Temperature, disk, containers, and who holds the drive","action":"omarchy-launch-floating-terminal-with-presentation nook status --all"},
   "nook.folder": {"icon":"󰉋","label":"Shared Folder","title":"nook Folder","description":"The lane many machines can use at once"},
   "nook.folder.mount": {"icon":"󰉐","label":"Mount","description":"Attach the shared folder at ~/nook","when":"! mountpoint -q \"$HOME/nook\"","action":"nook mount"},
   "nook.folder.open": {"icon":"󰝰","label":"Open","description":"Browse ~/nook in the file manager","when":"mountpoint -q \"$HOME/nook\"","action":"xdg-open \"$HOME/nook\""},
@@ -18,4 +22,4 @@
   "nook.containers.logs": {"icon":"󰈙","label":"Logs","action":"omarchy-launch-floating-terminal-with-presentation nook logs"},
   "nook.vault": {"icon":"󱞁","label":"Obsidian Vaults","action":"omarchy-launch-floating-terminal-with-presentation nook vault list"},
   "nook.ssh": {"icon":"󰆍","label":"Shell","description":"A terminal on the nook","action":"omarchy-launch-floating-terminal nook ssh"},
-  "nook.doctor": {"icon":"󰑓","label":"Troubleshoot","description":"Check every moving part and say which one is broken","action":"omarchy-launch-floating-terminal-with-presentation nook doctor"},
+  "nook.doctor": {"icon":"󰑓","label":"Troubleshoot","description":"Check every moving part and say which one is broken","action":"omarchy-launch-floating-terminal-with-presentation nook doctor --all"},

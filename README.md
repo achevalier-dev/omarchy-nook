@@ -1,7 +1,7 @@
 # omarchy-nook
 
-Your Raspberry Pi in the [Omarchy](https://omarchy.org) bar and menu: whether it
-is reachable, how it is doing, and whether its drive is attached to this
+Your boxes in the [Omarchy](https://omarchy.org) bar and menu: whether one is
+reachable, how it is doing, and whether its drive is attached to this
 machine — plus the mount, attach and eject actions, offered only when they make
 sense.
 
@@ -59,10 +59,19 @@ That installs the menu rows. Add the bar widget from the Omarchy plugin UI, or:
 omarchy plugin clone io.github.achevalier-dev.nook
 ```
 
+## More than one box
+
+nook keeps a Raspberry Pi and a mini PC apart as separate nooks, and so does
+this. Add one widget instance per box and set each one's **Which nook** to the
+name `nook list` shows — the widget then talks only to that one, whatever
+`nook use` has selected. Left empty it follows the default, which is what you
+want with a single box.
+
 ## Settings
 
 | Setting | Default | What |
 |---|---|---|
+| Which nook | *(empty)* | the box this instance watches; empty follows `nook use` |
 | Refresh interval | 60s | how often to ask the nook how it is doing |
 | Temperature warning | 70°C | above this the glyph turns amber |
 
