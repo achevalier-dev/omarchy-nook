@@ -8,6 +8,13 @@ sense.
 It is the front end for [nook](https://github.com/achevalier-dev/nook), which is
 the CLI and the Pi-side setup. Install that first; everything here runs it.
 
+![the widget and its panel](demo/widget.gif)
+
+*Recorded from the running shell. There is no Pi in the frame — the CLI behind
+it is the demo harness in the nook repository, so the numbers are staged while
+the widget, the panel and the state it reacts to are real. `demo/record.sh`
+makes the recording; point it at a real nook and it records that instead.*
+
 ## In the bar
 
 The drive glyph is bright when the nook answers and dimmed when it does not. It
@@ -38,6 +45,8 @@ The rows follow the same rule. **Mount** appears only while the folder is
 unmounted, **Open** and **Unmount** only while it is mounted, and every row
 hides itself when the `nook` CLI is not installed. A **nook Unreachable** row
 takes their place when the Pi is not answering, and it opens `nook doctor`.
+
+![the panel](preview.png)
 
 ## Install
 
